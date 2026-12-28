@@ -1,0 +1,104 @@
+# The vendor's own image, with configuration placed into it. The image is public, but the server needs
+# a licence file from Curity to run (README.md says where to get one).
+kind  = "prebuilt"
+# The database copies its schema out of the same image. components/postgres/k8s/statefulset.yaml
+# names the same tag, so change both together.
+image = "curity.azurecr.io/curity/idsvr:11.6"
+
+# One port, with plain HTTP inside the cluster. TLS ends at the ingress. Each interface has its own
+# entry, since the only thing that tells them apart is the prefix.
+serves.oauth = { port = 8443, protocol = "http" }
+serves.authn  = { port = 8443, protocol = "http" }
+serves.assets = { port = 8443, protocol = "http" }
+serves.theme  = { port = 8443, protocol = "http" }
+serves.saml   = { port = 8443, protocol = "http" }
+serves.userinfo = { port = 8443, protocol = "http" }
+serves.user-management = { port = 8443, protocol = "http" }
+
+# The bundles this component reads itself.
+mounts = ["license", "introspection", "admin", "clients", "upstream", "crypto"]
+
+# The operator account for the configuration command line inside the container. Curity hashes the
+# password when it loads it.
+[credential-bundles.admin]
+secret-keys = ["password"]
+generate = "login-password"
+
+# **The licence from Curity.** The key is called `default` after the file the server reads,
+# `etc/init/license/default`.
+[credential-bundles.license]
+secret-keys = ["default"]
+
+[placed-files]
+"mounts/license/default"            = "/opt/idsvr/etc/init/license/default"
+"file-config/config.xml"            = "/opt/idsvr/etc/init/config.xml"
+"file-config/curity-users.xml"      = "/opt/idsvr/etc/init/curity-users.xml"
+
+# The 10,000 most common passwords, in place of the 33 the image ships with, and their licence.
+"file-config/password-dictionary.txt" = "/opt/idsvr/etc/password-dictionary.txt"
+"file-config/password-dictionary.LICENSE" = "/opt/idsvr/etc/password-dictionary.LICENSE"
+
+# **Pages and words.** Everything below lands in the server's `overrides` folders. A template there
+# replaces the server's own, and a messages file replaces only the lines it holds. Each file says at
+# the top what it changes. Five of the templates are Curity's own with changes, under their licence
+# (NOTICE).
+
+# Signing in and creating an account.
+"file-config/authenticate.vm"         = "/opt/idsvr/usr/share/templates/overrides/authenticator/html-form/authenticate/get.vm"
+"file-config/create-account.vm"       = "/opt/idsvr/usr/share/templates/overrides/authenticator/html-form/create-account/get.vm"
+"file-config/create-account.messages" = "/opt/idsvr/usr/share/messages/overrides/en/authenticator/html-form/create-account/messages"
+"file-config/account-activation.messages" = "/opt/idsvr/usr/share/messages/overrides/en/authenticator/html-form/account-activation/messages"
+
+# Setting up an authenticator app.
+"file-config/totp-register.vm"        = "/opt/idsvr/usr/share/templates/overrides/authenticator/totp/register/index.vm"
+"file-config/totp-register.messages"  = "/opt/idsvr/usr/share/messages/overrides/en/authenticator/totp/register/messages"
+"file-config/totp-confirm-success.vm" = "/opt/idsvr/usr/share/templates/overrides/authenticator/totp/confirm/success.vm"
+"file-config/recovery-codes.messages" = "/opt/idsvr/usr/share/messages/overrides/en/authentication-action/opt-in-mfa/setup-confirm/messages"
+
+# Forgotten passwords and usernames.
+"file-config/forgot-password.messages" = "/opt/idsvr/usr/share/messages/overrides/en/authenticator/html-form/reset-password/messages"
+"file-config/forgot-username.messages" = "/opt/idsvr/usr/share/messages/overrides/en/authenticator/html-form/forgot-account-id/messages"
+"file-config/set-password-landing.vm" = "/opt/idsvr/usr/share/templates/overrides/authenticator/html-form/set-password/landing.vm"
+"file-config/set-password.messages"   = "/opt/idsvr/usr/share/messages/overrides/en/authenticator/html-form/set-password/messages"
+
+# The messages the server mails. `email.messages` holds the footer they all share.
+"file-config/email.messages"          = "/opt/idsvr/usr/share/messages/overrides/en/messages"
+"file-config/logo-email.vm"           = "/opt/idsvr/usr/share/templates/overrides/fragments/logo-email.vm"
+"file-config/verify-account.messages" = "/opt/idsvr/usr/share/messages/overrides/en/authenticator/html-form/email/verify-account/messages"
+"file-config/verify-account.txt.vm"   = "/opt/idsvr/usr/share/templates/overrides/authenticator/html-form/email/verify-account/email.txt.vm"
+"file-config/verify-account-code.vm"     = "/opt/idsvr/usr/share/templates/overrides/authenticator/html-form/email/verify-account/totp-email.vm"
+"file-config/verify-account-code.txt.vm" = "/opt/idsvr/usr/share/templates/overrides/authenticator/html-form/email/verify-account/totp-email.txt.vm"
+"file-config/reset-password.messages" = "/opt/idsvr/usr/share/messages/overrides/en/authenticator/html-form/email/reset-password/messages"
+"file-config/reset-password.txt.vm"   = "/opt/idsvr/usr/share/templates/overrides/authenticator/html-form/email/reset-password/email.txt.vm"
+
+# On every page.
+"file-config/footer.vm"               = "/opt/idsvr/usr/share/templates/overrides/fragments/footer.vm"
+"file-config/poweredby.vm"            = "/opt/idsvr/usr/share/templates/overrides/fragments/poweredby.vm"
+
+# The secret the gateway proves itself with when it asks what a token stands for.
+[credential-bundles.introspection]
+secret-keys = ["client-secret"]
+generate = "client-secret"
+
+# **One secret per contributed client that signs in with one.** The ids come from the contributions,
+# so a system is asked for exactly the secrets of the clients it has. The deploy makes them, 128
+# characters each: the server signs with them as HS512 keys and refuses a short one, but only when
+# somebody signs in, so think twice before setting one by hand.
+[credential-bundles.clients]
+keys-from = { construct = "oauth-client", key = "id", where = { authentication = "secret" } }
+generate = "client-secret"
+
+# **One secret per provider that sign-in is handed off to** (a contributed `upstream-oidc`). The
+# secret signs a client assertion and is never sent. The key holds the secret in the form the server
+# reads, which `operations/upstream-keystore` makes from the secret itself, and the contribution's
+# `client-secret-length` is the number of characters in the secret.
+[credential-bundles.upstream]
+keys-from = { construct = "upstream-oidc", key = "id" }
+
+# **The server's own keys**, made by the first deploy and different for every system. `signing-key`
+# signs tokens and SAML assertions (RSA, 2048 bits, with a certificate for ten years), and
+# `session-key` encrypts sessions (48 random bytes). Both are data URLs, as the server reads them:
+# `data:application/pem;base64,...` and `data:text/plain;base64,...`.
+[credential-bundles.crypto]
+secret-keys = ["signing-key", "session-key"]
+generate = "identity-server-keys"

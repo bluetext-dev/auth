@@ -1,0 +1,13 @@
+#* **The HTML version of the mail that confirms an address with a code**, in place of
+ * `authenticator/html-form/email/verify-account/totp-email.vm`.
+ *
+ * A template of its own, because the server's takes its words from a file that every other mail with a
+ * code uses too. The code is large and spaced out, since it is read on one device and typed on another.
+ *
+ * After the server's own template, Copyright (C) 2024 Curity AB, under the Apache License 2.0 (NOTICE).
+ *###
+#define($_body)
+<p>#message("authenticator.html-form.email.verify-account.email.head1-code")</p>
+<p style="font-size: 2rem; letter-spacing: 0.5rem; font-weight: 700; text-align: center; margin: 2rem 0;">${otp}</p>
+#end
+#parse("layouts/html-email")

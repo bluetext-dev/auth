@@ -1,0 +1,2 @@
+# Test system `fixture` inside module `auth`.
+name = "fixture"

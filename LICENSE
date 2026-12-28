@@ -1,0 +1,147 @@
+# Licensing
+
+Copyright (c) 2026 Baaboom Stockholm AB (org. nr 559164-5659); Bluetext AB (559601-3622) from the
+date the rights are contributed to it.
+
+**`auth` — the bluetext identity module (the Curity configuration, templates and the account store)
+— is licensed under the Business Source License 1.1**, the same licence and the same Additional Use
+Grant as bluetext itself: production use free below EUR 1,000,000 consolidated annual revenue and
+free for non-profits and education regardless of size; **never free for a government body**, a body
+governed by public law or an entity one controls, whatever its size — **an educational institution
+is excepted whether publicly funded or not, for all of its use, administration and internal systems
+included**; non-production use — development, testing, evaluation, demonstration, training,
+continuous integration — free to everyone; internal use serving employees is production use. Each
+version converts to the Apache License 2.0 three years after its first public release.
+
+Whether run in the Licensor's cloud or installed in your own, this is what governs it.
+
+The licence covers the code and grants no rights in the Bluetext name or logotype.
+
+## Contributions
+
+See CONTRIBUTING.md — a grant to the Licensor and its successors wide enough to keep the licence a
+decision the Licensor can still make.
+
+## Third-party code
+
+A few files in this repository were made by others and keep their own licences: templates from Curity's
+UI Kit (Apache License 2.0) and a password list from SecLists (MIT). NOTICE lists them, and this
+licence doesn't cover them.
+
+It doesn't cover the packages and products that a system links or runs alongside the module either,
+such as the Curity Identity Server.
+
+---
+
+## Parameters
+
+Licensor:             Baaboom Stockholm AB, 559164-5659 (Bluetext AB, 559601-3622, from the date the rights are contributed to it)
+Licensed Work:        the bluetext module `auth`, at the version this notice accompanies
+
+Additional Use Grant: You may make production use of the Licensed Work, and of
+                      systems built with it, if either of the following holds:
+
+                      (a) Your consolidated annual revenue, together with all
+                          entities under common control with you, was below
+                          EUR 1,000,000 in your most recent completed fiscal
+                          year. If your revenue exceeds that figure in a fiscal
+                          year, this grant continues until the end of the
+                          following fiscal year.
+
+                      (b) You are a non-profit organisation or an educational
+                          institution, regardless of size.
+
+                      This grant does not extend to a government body, a body
+                      governed by public law, or an entity controlled by one,
+                      whatever its size. Such a body requires a commercial
+                      licence for production use.
+
+                      An educational institution under (b) is not excluded by
+                      the paragraph above, whether or not it is publicly funded
+                      or is itself governed by public law, and its grant covers
+                      all of its use — its administration and its internal
+                      systems as much as its teaching and its research.
+
+                      Non-production use means development, testing, evaluation,
+                      demonstration, training, and continuous integration of the
+                      Licensed Work and of systems built with it, where no such
+                      system serves users other than the people developing and
+                      testing it. Internal use serving employees is production
+                      use.
+
+Change Date:          three years from the first publicly available distribution of this version
+Change License:       Apache License, Version 2.0
+
+## The licence text
+
+Business Source License 1.1
+
+License text copyright © 2017 MariaDB Corporation Ab, All Rights Reserved.
+"Business Source License" is a trademark of MariaDB Corporation Ab.
+
+Terms
+
+The Licensor hereby grants you the right to copy, modify, create derivative
+works, redistribute, and make non-production use of the Licensed Work. The
+Licensor may make an Additional Use Grant, above, permitting limited
+production use.
+
+Effective on the Change Date, or the fourth anniversary of the first publicly
+available distribution of a specific version of the Licensed Work under this
+License, whichever comes first, the Licensor hereby grants you rights under
+the terms of the Change License, and the rights granted in the paragraph
+above terminate.
+
+If your use of the Licensed Work does not comply with the requirements
+currently in effect as described in this License, you must purchase a
+commercial license from the Licensor, its affiliated entities, or authorized
+resellers, or you must refrain from using the Licensed Work.
+
+All copies of the original and modified Licensed Work, and derivative works
+of the Licensed Work, are subject to this License. This License applies
+separately for each version of the Licensed Work and the Change Date may vary
+for each version of the Licensed Work released by Licensor.
+
+You must conspicuously display this License on each original or modified copy
+of the Licensed Work. If you receive the Licensed Work in original or
+modified form from a third party, the terms and conditions set forth in this
+License apply to your use of that work.
+
+Any use of the Licensed Work in violation of this License will automatically
+terminate your rights under this License for the current and all other
+versions of the Licensed Work.
+
+This License does not grant you any right in any trademark or logo of
+Licensor or its affiliates (provided that you may use a trademark or logo of
+Licensor as expressly required by this License).
+
+TO THE EXTENT PERMITTED BY APPLICABLE LAW, THE LICENSED WORK IS PROVIDED ON
+AN “AS IS” BASIS. LICENSOR HEREBY DISCLAIMS ALL WARRANTIES AND CONDITIONS,
+EXPRESS OR IMPLIED, INCLUDING (WITHOUT LIMITATION) WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, NON-INFRINGEMENT, AND
+TITLE.
+
+MariaDB hereby grants you permission to use this License’s text to license
+your works, and to refer to it using the trademark “Business Source License”,
+as long as you comply with the Covenants of Licensor below.
+
+Covenants of Licensor
+
+In consideration of the right to use this License’s text and the “Business
+Source License” name and trademark, Licensor covenants to MariaDB, and to all
+other recipients of the licensed work to be provided by Licensor:
+
+1. To specify as the Change License the GPL Version 2.0 or any later version,
+   or a license that is compatible with GPL Version 2.0 or a later version,
+   where “compatible” means that software provided under the Change License can
+   be included in a program with software provided under GPL Version 2.0 or a
+   later version. Licensor may specify additional Change Licenses without
+   limitation.
+
+2. To either: (a) specify an additional grant of rights to use that does not
+   impose any additional restriction on the right granted in this License, as
+   the Additional Use Grant; or (b) insert the text “None”.
+
+3. To specify a Change Date.
+
+4. Not to modify this License in any other way.

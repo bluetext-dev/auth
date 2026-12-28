@@ -1,0 +1,3 @@
+# **The page with the QR code for an authenticator app.** The line is the server's own. It is here so that
+# the renderer can put a system's `enrolment-notes.authenticator` before it.
+view.p1=Scan the QR code, or tap on the image if you want to scan it in the same device in order to set up your app.

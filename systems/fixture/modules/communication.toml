@@ -1,0 +1,8 @@
+# **communication**: the mail relay the identity server sends through.
+[source]
+git = "https://github.com/bluetext-dev/communication.git"
+rev = "d343d65c220ca99a0da556f3e1c0a1ebd779ce04"
+
+[values]
+smtp-host = { production = "smtp.example.com", _default = "" }
+smtp-port = { production = 587, _default = 0 }

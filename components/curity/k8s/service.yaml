@@ -1,0 +1,12 @@
+# What the gateway and the ingress reach.
+apiVersion: v1
+kind: Service
+metadata:
+  name: $bt{{ config::self.component }}
+spec:
+  selector:
+    app: $bt{{ config::self.component }}
+  ports:
+    - name: oauth
+      port: 8443
+      targetPort: oauth

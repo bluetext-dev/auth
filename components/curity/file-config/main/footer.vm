@@ -1,0 +1,24 @@
+#* **A form is sent once, however often its button is pressed.** In place of `fragments/footer`, which is
+ * empty in the server's own and is part of every page a person fills in.
+ *
+ * Some of these forms can be sent only once, and without this a double click ends in "Bad request".
+ *
+ * A form on its way is `inert`, so the browser takes no more clicks on it. Stopping the second `submit`
+ * alone isn't enough: Safari can send the form again without telling the page. A form that one of the
+ * page's own scripts has stopped is left alone. A form can be sent again when the browser brings the
+ * page back with the back button, and after ten seconds, for somebody who stopped the page from loading.
+ *###
+<script type="text/javascript" $!nonceAttr>
+    (function () {
+        document.addEventListener("submit", function (event) {
+            var form = event.target;
+            if (event.defaultPrevented) { return; }
+            if (form.inert) { event.preventDefault(); return; }
+            form.inert = true;
+            setTimeout(function () { form.inert = false; }, 10000);
+        });
+        window.addEventListener("pageshow", function (event) {
+            if (event.persisted) { Array.from(document.forms).forEach(function (form) { form.inert = false; }); }
+        });
+    })();
+</script>

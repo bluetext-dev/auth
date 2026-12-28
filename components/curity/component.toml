@@ -1,0 +1,125 @@
+# **The identity server.** It signs people in, issues the tokens a system's apis accept, and answers
+# what a token stands for. A browser never holds a token: the gateway keeps it behind a cookie.
+kind = "online-service"
+
+# The label this component answers at, where a deploy claims its name. Its origin is the issuer in
+# every token and is registered at every client, so it has to stay the same from one deploy to the
+# next. A deploy config can name a public domain instead.
+subdomain = "id"
+
+# The database for accounts, delegations, tokens and sessions. The address and the password both
+# arrive on this link.
+links.db = "postgres/db"
+
+# The relay the server's mail goes out through. Without a contributed `email` nothing reads it.
+links.mail = "communication-smtp/submit"
+
+# The client for code that links `oauth` below, such as an api that verifies tokens.
+drivers.curity = { kind = "registry", package = "bluetext-driver-curity", version = "0.1", path = "platform/drivers/bluetext-driver-curity" }
+
+# **The OAuth and OpenID Connect endpoints.** Public, because a browser is sent here to sign in, and
+# because the server writes absolute URLs of itself and has to be reachable at them. The type is
+# `other`, since the protocol isn't a bluetext one.
+[interfaces.oauth]
+kind      = "other"
+driver    = "curity"
+base-path = "/oauth"
+public    = true
+
+# One profile per kind of consumer.
+#
+# `jwks`: an api reads the public keys that tokens are signed with. No credential.
+[interfaces.oauth.profiles.jwks]
+
+# `seat`: a command line tool signs its user in as a public client, with a proof key and no secret.
+[interfaces.oauth.profiles.seat]
+
+# `session`: a page.
+[interfaces.oauth.profiles.session]
+
+# `introspect`: the gateway asks what a token stands for, and proves itself with a client secret.
+[interfaces.oauth.profiles.introspect]
+credential-bundle = "introspection"
+
+# `clients`: the gateway signs in on behalf of each page, with that page's client secret.
+[interfaces.oauth.profiles.clients]
+credential-bundle = "clients"
+
+# **One interface per prefix**, since `base-path` is a single string. They all answer on the same
+# port. `userinfo` and `user-management` are reached through the gateway; `authn`, `assets`, `theme`
+# and `saml` are what a browser meets at the server's own address.
+[interfaces.userinfo]
+kind      = "other"
+base-path = "/userinfo"
+
+[interfaces.userinfo.profiles.userinfo]
+
+# The account management API, for a page where admins give and take away roles. The server admits a
+# caller whose account has the role `admin` and whose token carries the scope of the same name
+# (`group-authz` in config.xml).
+[interfaces.user-management]
+kind      = "other"
+base-path = "/um"
+
+[interfaces.user-management.profiles.user-management]
+
+# The sign-in pages, and the two prefixes they load their styles and images from.
+[interfaces.authn]
+kind      = "other"
+base-path = "/authn"
+public    = true
+
+[interfaces.authn.profiles.authn]
+
+[interfaces.assets]
+kind      = "other"
+base-path = "/assets"
+public    = true
+
+[interfaces.assets.profiles.assets]
+
+[interfaces.theme]
+kind      = "other"
+base-path = "/theme"
+public    = true
+
+[interfaces.theme.profiles.theme]
+
+# The SAML identity provider, for federation with Microsoft Entra ID. Public, because the browser
+# carries the messages between the two. `/saml/sso/metadata` has the signing certificate.
+[interfaces.saml]
+kind      = "other"
+base-path = "/saml"
+public    = true
+
+[interfaces.saml.profiles.saml]
+
+# **What turns contributions into the server's configuration.** The modules beside this one
+# contribute typed constructs, such as an `oauth-client`, and the renderer writes them into the
+# files below. No consumer is named in this module, and none has to know the format of
+# `config.xml`.
+#
+# The files rather than the server's API, because the server reads `etc/init/config.xml` again at
+# every start, so anything registered through the API is gone after a restart.
+[file-config-renderer]
+code      = "src/components/curity/renderer"
+toolchain = "cargo"
+renders   = [
+  "config.xml",
+  # the terms on the registration page
+  "create-account.messages",
+  # the messages the server mails, which name the sender
+  "email.messages",
+  "verify-account.messages",
+  "reset-password.messages",
+  # the two pages a username is typed on, lowercased where a system asks for it
+  "authenticate.vm",
+  "create-account.vm",
+  # a system's own notes on the two pages that set up an authenticator app
+  "totp-register.messages",
+  "recovery-codes.messages",
+  # the pages that say a mail was sent, and where to read it when mail is caught
+  "forgot-password.messages",
+  "forgot-username.messages",
+  "account-activation.messages",
+]

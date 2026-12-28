@@ -1,0 +1,6 @@
+# **The footer of every mail the server sends.** The server's own says that the mail was sent by Curity,
+# which doesn't fit the address it comes from, and spam filters notice.
+#
+# The renderer replaces `@BRAND@` with the `name` of the `brand` a system contributes, or with
+# `this service`.
+email.footer=You received this message because this address was given to @BRAND@. This mailbox is not monitored, so please do not reply to it.

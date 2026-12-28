@@ -1,0 +1,52 @@
+# **The identity module**: a Curity Identity Server, and the PostgreSQL database it keeps accounts,
+# delegations, tokens and sessions in. The gateway in front of a system's pages and apis is a module
+# of its own, `gateway`, which imports this one and registers its clients here.
+#
+# The name is `auth`, since the module holds the accounts and also gives them the roles an api asks
+# for: authentication and authorization together. Its components take the name with them, as
+# `auth-curity` and `auth-postgres`.
+name = "auth"
+
+# **What another module may link.** `oauth` gives the issuer's keys, its introspection, the
+# gateway's client secrets and the sign-in of command line tools; `userinfo` and `user-management`
+# are what the gateway routes to. `postgres/db` gives full control of
+# every account. It is for an admin api of the system's own that erases an account on request
+# (operations/erasure) or finds one by its exact email address.
+exports = ["curity/oauth", "curity/userinfo", "curity/user-management", "postgres/db"]
+
+# **What a system answers.**
+#
+# `deactivated-retention`: how long a deactivated account is kept before its personal data is
+# erased. A period PostgreSQL reads as an interval (`"365 days"`), or `never`. It is each system's
+# own policy for its own people, so there is no default. An operator reads it when running
+# operations/erasure/erase-expired.sql; no deploy acts on it.
+#
+# `bootstrap-admin-username` and `bootstrap-admin-email`: the first admin of a store that has no
+# seeded one, as in production. The account is made without a password; its owner sets one through
+# "Forgot password" on the sign-in page. An operator runs operations/bootstrap/bootstrap-admin.sql
+# with these values. The username is a plain name, so the system has to say `username-is-email =
+# false` in its `registration`, or the sign-in page asks for an address instead.
+inputs = ["deactivated-retention", "bootstrap-admin-username", "bootstrap-admin-email"]
+
+# Every value here has a `_default`, so the module works in any environment.
+supports-any-environment = true
+
+# `development` is where the seed account exists, and `production` is where mail is delivered.
+customized-environments = ["development", "production"]
+
+# **Where the identity server hands its mail**: address confirmations, forgotten passwords and
+# forgotten usernames. No mail is sent until the system contributes an `email` construct that names
+# the sender.
+[imports.communication]
+
+[values]
+# Whether the seed admin `alice` is created. Only in development: a test admin with a known name
+# doesn't belong on a server that others can reach. The seed runs when a database is first made.
+seed-account = { development = true, _default = false }
+# Whether the server's mail is caught instead of delivered. It follows `communication`'s `smtp`,
+# which is a relay in production and a mail catcher everywhere else. Where mail is caught, the pages
+# that say a mail was sent also say where to read it.
+mail-caught = { production = false, _default = true }
+
+[[file-config-contributions.curity.mail-catcher]]
+in-use = "$bt{{ value::mail-caught }}"

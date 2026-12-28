@@ -1,0 +1,42 @@
+#*
+ * Copyright (C) 2018 Curity AB. All rights reserved.
+ *
+ * The contents of this file are the property of Curity AB.
+ * You may not copy or use this file, in either source code
+ * or executable form, except in compliance with terms
+ * set by Curity AB.
+ *
+ * For further information, please contact Curity AB.
+ *#
+#*
+ * **Changed from Curity's own template.** The original is
+ * `src/identity-server/templates/core/authenticator/totp/confirm/success.vm`
+ * in https://github.com/curityio/ui-kit, tag ui-kit-11.6.5, under the Apache License 2.0
+ * (licenses/Apache-2.0.txt), and this version is under the same licence (NOTICE).
+ *
+ * What we changed:
+ * - The page moves on by itself. It says "Thank you!" in the middle of setting up an authenticator app,
+ *   and somebody who stops there has to start over: the app counts only when the recovery codes have
+ *   been confirmed, two steps later. The button is still there for a browser without JavaScript.
+ * - Most comments and empty lines are left out.
+ *###
+#set ($page_symbol = $page_symbol_done)
+#define($_body)
+<div class="area center">
+    <h1>#message("authenticator.totp.confirm.view.title1")</h1>
+    #parse("fragments/auto-login")
+    <div class="center py2 login-actions">
+        <a href="$!_authUrl" class="">
+            #message("authenticator.totp.confirm.view.continue")</a>
+    </div>
+</div>
+<script type="text/javascript" $!nonceAttr>
+    (function () {
+        var form = document.getElementById("form1");
+        if (form) { form.submit(); return; }
+        var onward = document.querySelector(".login-actions a[href]");
+        if (onward) { window.location.replace(onward.href); }
+    })();
+</script>
+#end
+#parse("layouts/default")

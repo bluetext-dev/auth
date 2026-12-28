@@ -1,0 +1,46 @@
+# The identity server. The names are filled in at deploy, since a composed component's id carries the
+# name of its module.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: $bt{{ config::self.component }}
+  labels:
+    app: $bt{{ config::self.component }}
+spec:
+  replicas: 1
+  # With one replica the default strategy may stop the running pod before the new one is ready, and
+  # everyone who is signing in meets an error. This way the new pod takes over first.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: $bt{{ config::self.component }}
+  template:
+    metadata:
+      labels:
+        app: $bt{{ config::self.component }}
+    spec:
+      # The old pod keeps answering while it is taken out of the Service, and then finishes what it has.
+      terminationGracePeriodSeconds: 45
+      containers:
+        - name: $bt{{ config::self.component }}
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "10"]
+          image: bluetext/injected-at-deploy
+          # Ready means that the server has loaded its configuration and answers. The path has the id of
+          # the endpoint `oauth-anonymous` in config.xml.
+          readinessProbe:
+            httpGet:
+              path: /oauth/v2/oauth-anonymous/.well-known/openid-configuration
+              port: 8443
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 36
+          ports:
+            - name: oauth
+              containerPort: 8443

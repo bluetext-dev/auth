@@ -1,0 +1,14 @@
+#* **The text version of the mail that confirms an address with a code**, in place of
+ * `authenticator/html-form/email/verify-account/totp-email.txt.vm`.
+ *
+ * The server's own says only "One Time Password" and the digits. This one says who sent it and why. The
+ * two empty lines are needed (verify-account.txt.vm).
+ *
+ * After the server's own template, Copyright (C) 2024 Curity AB, under the Apache License 2.0 (NOTICE).
+ *###
+#define($_body)#message("authenticator.html-form.email.verify-account.email.head1-code")
+
+
+${otp}
+#end
+#parse("layouts/text-email")

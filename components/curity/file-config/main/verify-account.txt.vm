@@ -1,0 +1,15 @@
+#* **The text version of the mail that confirms an address**, in place of
+ * `authenticator/html-form/email/verify-account/email.txt.vm`.
+ *
+ * It puts the link on a line of its own. Velocity drops the line break after a directive, so a link that
+ * follows `#message(...)` ends up joined to the last word of the sentence. A line break in the messages
+ * file doesn't help, since Curity doesn't read escapes there. The two empty lines below do.
+ *
+ * After the server's own template, Copyright (C) 2015 Curity AB, under the Apache License 2.0 (NOTICE).
+ *###
+#define($_body)#message("authenticator.html-form.email.verify-account.email.head1")
+
+
+$_activationUrl?token=${token}$!{oq}
+#end
+#parse("layouts/text-email")

@@ -1,0 +1,44 @@
+# The official image, which makes the role and the database itself on its first start.
+kind  = "prebuilt"
+# PostgreSQL 18 or later: before that, `LIKE` doesn't work on the columns that ignore case
+# (case-insensitive.sql), and Curity searches accounts with it.
+image = "postgres:18-alpine"
+
+serves.db = { port = 5432, protocol = "tcp" }
+serves.management = { port = 5432, protocol = "tcp" }
+
+mounts = ["admin", "seed-account"]
+
+# One role owns every table, and it is the one that Curity and every other consumer connect as. A
+# system that gives more programs access to this database may want narrower roles.
+[credential-bundles.admin]
+secret-keys  = ["password"]
+generate     = "login-password"
+literal-keys = { username = "curity" }
+
+# The password of the seed account, which is a person's login and not the database's.
+[credential-bundles.seed-account]
+secret-keys = ["password"]
+generate = "login-password"
+
+# The entrypoint reads the password from a file, and runs everything in
+# `docker-entrypoint-initdb.d/` in order when the data directory is empty. The first of them,
+# `10-curity.sql`, is Curity's own schema: k8s/statefulset.yaml copies it out of the identity
+# server's image.
+[placed-files]
+"mounts/admin/password"         = "/run/secrets/postgres-password"
+"file-config/case-insensitive.sql" = "/docker-entrypoint-initdb.d/15-case-insensitive.sql"
+"mounts/seed-account/password"  = "/run/secrets/seed-account-password"
+"file-config/seed-account.sql"  = "/docker-entrypoint-initdb.d/20-seed-account.sql"
+
+# **Backups.** `base-image` isn't the Alpine image that the server runs, because the backup program
+# is built for glibc.
+[management.backup]
+driver     = "postgres"
+version    = 2
+base-image = "postgres:18"
+every      = "24h"
+keep       = "14d"
+
+[management.backup.params]
+database = "curity"

@@ -1,0 +1,6 @@
+# **The page after a new activation link was asked for.** The renderer keeps these lines where mail is
+# caught (`mail-caught` in module.toml), and otherwise the server's own words are used.
+##@IF_MAIL_CAUGHT@
+view.newTokenSent.p1=An email with an activation link has been sent to you. This is a test system, so its mail isn't delivered. <a href="$bt{{ config::origin.communication-smtp }}" target="_blank">Open the mail catcher</a> to read it.
+otp.view.success.spam-folder=This is a test system, so its mail isn't delivered. <a href="$bt{{ config::origin.communication-smtp }}" target="_blank">Open the mail catcher</a> to read it.
+##@END_MAIL_CAUGHT@

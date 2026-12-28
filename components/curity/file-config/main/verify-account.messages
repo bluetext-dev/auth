@@ -1,0 +1,10 @@
+# **The mail that confirms an address.** It says who sent it, why, and that nothing happens if it is
+# ignored. The renderer replaces `@BRAND@` (email.messages). The link has its own line in
+# verify-account.txt.vm.
+email.subject=Confirm your email address
+email.title=Confirm your email address
+email.head1=This address was given when an account was created at @BRAND@. Confirm it to finish setting the account up — until you do, the account cannot be used. If you did not create an account, ignore this message: nothing else happens, and the link stops working on its own.
+email.button=Confirm this address
+
+# The same mail with a code instead of a link.
+email.head1-code=This address was given when an account was created at @BRAND@. Enter the code below to finish setting the account up — until you do, the account cannot be used. If you did not create an account, ignore this message: nothing else happens, and the code stops working on its own.

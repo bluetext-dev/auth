@@ -1,0 +1,43 @@
+This module contains files that others made. They keep their own licences, and the Business Source
+License in LICENSE doesn't cover them.
+
+
+Curity UI Kit
+
+  https://github.com/curityio/ui-kit, tag ui-kit-11.6.5
+  Copyright (C) Curity AB
+  Apache License 2.0, in licenses/Apache-2.0.txt
+
+  Five templates are changed versions of files from it, and stay under the Apache License. Each one
+  has Curity's copyright notice, the path of the original and a list of our changes. They are in
+  components/curity/file-config/main:
+
+    authenticate.vm
+    create-account.vm
+    set-password-landing.vm
+    totp-confirm-success.vm
+    totp-register.vm
+
+  Four short templates for mails follow the ones in the server closely, and stay under the Apache
+  License too:
+
+    reset-password.txt.vm
+    verify-account.txt.vm
+    verify-account-code.vm
+    verify-account-code.txt.vm
+
+  So do two lines of text, in recovery-codes.messages and totp-register.messages.
+
+
+SecLists
+
+  https://github.com/danielmiessler/SecLists
+  Copyright (c) 2018 Daniel Miessler
+  MIT License, in components/curity/file-config/main/password-dictionary.LICENSE
+
+  components/curity/file-config/main/password-dictionary.txt is its list of the 10,000 most common
+  passwords.
+
+
+The Curity Identity Server itself isn't a part of this module. A deploy fetches its image from
+Curity's own registry, and running it takes a licence from Curity (https://curity.io).

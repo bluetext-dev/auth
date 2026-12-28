@@ -1,0 +1,5 @@
+# **The page after a forgotten username was asked for.** The renderer keeps these lines where mail is
+# caught (`mail-caught` in module.toml), and otherwise the server's own words are used.
+##@IF_MAIL_CAUGHT@
+view.success.p1=An email has been sent to you with your username. This is a test system, so its mail isn't delivered. <a href="$bt{{ config::origin.communication-smtp }}" target="_blank">Open the mail catcher</a> to read it.
+##@END_MAIL_CAUGHT@

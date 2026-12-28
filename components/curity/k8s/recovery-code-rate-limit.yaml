@@ -1,0 +1,29 @@
+# **A brake on guessing recovery codes**, beside the limit per account that config.xml sets (the
+# throttler `recovery-code`). An Ingress of its own, since nginx applies a rate limit to a whole
+# Ingress and the longer path wins over `/authn` in ingress.yaml.
+#
+# It allows five requests a second with bursts of twenty. Where nginx sees the address of a load
+# balancer instead of the caller's, the limit counts all callers together, so a flood of requests to
+# this path can keep others from using a recovery code while it lasts.
+#
+# The annotations are for ingress-nginx. Other controllers route the path and ignore the limit.
+# `proxy-buffer-size` is repeated because an Ingress doesn't take annotations from another.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: $bt{{ config::self.component }}-recovery-code
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-buffer-size: "16k"
+    nginx.ingress.kubernetes.io/limit-rps: "5"
+    nginx.ingress.kubernetes.io/limit-burst-multiplier: "4"
+spec:
+  rules:
+    - http:
+        paths:
+          - path: /authn/authentication/_action/require-mfa/recovery-code
+            pathType: Prefix
+            backend:
+              service:
+                name: $bt{{ config::self.component }}
+                port:
+                  name: oauth

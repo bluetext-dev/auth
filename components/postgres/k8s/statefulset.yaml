@@ -1,0 +1,77 @@
+# The database, with a volume that outlives its pod.
+#
+# The SQL files run only when the volume is empty, so a later change to one of them does nothing to a
+# database that already exists: an operator has to run it there.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: $bt{{ config::self.component }}
+spec:
+  serviceName: $bt{{ config::self.component }}
+  replicas: 1
+  selector:
+    matchLabels:
+      app: $bt{{ config::self.component }}
+  template:
+    metadata:
+      labels:
+        app: $bt{{ config::self.component }}
+    spec:
+      # **Curity's schema comes from Curity's own image**, so it always fits the server and this module
+      # doesn't have to carry it. The tag is the one in components/curity/variants/main.toml.
+      initContainers:
+        - name: schema
+          image: curity.azurecr.io/curity/idsvr:11.6
+          # `cat` and not `cp`: the copy has to be readable to the database, which runs as another
+          # user.
+          command: ["sh", "-c", "cat /opt/idsvr/etc/postgres-create_database.sql > /schema/10-curity.sql"]
+          volumeMounts:
+            - name: schema
+              mountPath: /schema
+      containers:
+        - name: $bt{{ config::self.component }}
+          image: bluetext-placeholder
+          ports:
+            - name: db
+              containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              value: curity
+            - name: POSTGRES_DB
+              value: curity
+            # A path and not a password.
+            - name: POSTGRES_PASSWORD_FILE
+              value: /run/secrets/postgres-password
+            # A folder inside the volume, since the entrypoint won't use a folder that holds
+            # `lost+found`. It has the major version in its name, so that a later one starts in its own.
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata-18
+          resources:
+            requests:
+              memory: 256Mi
+              cpu: 100m
+          # The server listens to nobody while it is being initialized, so ready means that the schema
+          # is in.
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "curity", "-d", "curity"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: schema
+              mountPath: /docker-entrypoint-initdb.d/10-curity.sql
+              subPath: 10-curity.sql
+      volumes:
+        - name: schema
+          emptyDir: {}
+  volumeClaimTemplates:
+    # No `storageClassName`, so each cluster's default is used.
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 8Gi

@@ -1,0 +1,4 @@
+# **The page with the recovery codes**, where setting up an authenticator app is finished. The line is the
+# server's own. It is here so that the renderer can put a system's `enrolment-notes.recovery-codes`
+# before it.
+view.codes.description=These recovery codes can be used to manage the 2-step verification methods. Keep these codes somewhere safe but accessible. Each code can be used only once. You can generate new codes at any point.

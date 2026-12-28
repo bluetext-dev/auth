@@ -1,0 +1,11 @@
+#* **The logo at the top of every mail**, in place of `fragments/logo-email`.
+ *
+ * The server's own fragment always writes an `<img>`, and without a logo for mail it gets the one from
+ * the pages, an SVG inside a `data:` URI. Mail programs don't show those, and spam filters dislike them.
+ * So an image is written only when there is one to write. `none` is what the renderer sets for a system
+ * that contributes `logo-email = ""`: the server refuses an empty value, and without any value it shows
+ * Curity's logo.
+ *
+ * `alt` is empty because the name is already in the heading below.
+ *###
+#if($logo_email_path && $logo_email_path != "none")<img src="$logo_email_path" alt="" style="max-width: 180px; height: auto; border: 0;">#end

@@ -1,0 +1,13 @@
+# Test workspace for module `auth`.
+[workspace]
+members = [
+    "src/tests",
+]
+exclude = ["platform", "modules/repos/auth/src/components/curity/renderer"]
+resolver = "3"
+
+[workspace.dependencies]
+bluetext = { path = "platform/crates/bluetext" }
+bluetext-driver-base = { path = "platform/crates/bluetext-driver-base" }
+bluetext-macros = { path = "platform/crates/bluetext-macros" }
+links = { package = "fixture_systemlinks", path = "src/links" }

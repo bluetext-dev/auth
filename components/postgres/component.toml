@@ -1,0 +1,18 @@
+# **The identity server's database**, and nobody else's: accounts, delegations, tokens and sessions.
+kind = "online-service"
+
+# The client for code that links this database, and for the backup below.
+drivers.postgres = { kind = "registry", package = "bluetext-driver-postgres", version = "0.1", path = "platform/drivers/bluetext-driver-postgres" }
+
+# What the platform does to this component, such as backing it up, it does as this administrator.
+[management]
+bundle = "admin"
+
+# PostgreSQL's own protocol, reached from inside the cluster only. A consumer in code brings its own
+# SQL client and reads the address and the password from the link.
+[interfaces.db]
+kind = "other"
+driver = "postgres"
+
+[interfaces.db.profiles.db]
+credential-bundle = "admin"

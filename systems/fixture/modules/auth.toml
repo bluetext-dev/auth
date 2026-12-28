@@ -1,0 +1,9 @@
+# `auth`: composed from the repository this test system lies in, so any clone builds and tests its own
+# tree. Accepted only in a system inside `auth`'s repository, and refused by a hosted deploy.
+[source]
+enclosing = true
+
+[values]
+deactivated-retention    = "365 days"
+bootstrap-admin-username = { production = "admin", _default = "" }
+bootstrap-admin-email    = { production = "admin@example.com", _default = "" }

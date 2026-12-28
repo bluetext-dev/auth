@@ -1,0 +1,5 @@
+.DS_Store
+target/
+# What a deploy of the test system writes beside it, and the platform it checks out.
+bluetext-data/
+/systems/platform

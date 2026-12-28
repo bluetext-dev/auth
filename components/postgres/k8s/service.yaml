@@ -1,0 +1,12 @@
+# The name that Curity connects to.
+apiVersion: v1
+kind: Service
+metadata:
+  name: $bt{{ config::self.component }}
+spec:
+  selector:
+    app: $bt{{ config::self.component }}
+  ports:
+    - name: db
+      port: 5432
+      targetPort: db

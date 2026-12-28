@@ -1,0 +1,25 @@
+# **The words of the registration page.** Only the lines below replace the server's own. The renderer
+# fills in the rest: `view.terms` gets the terms that a system contributes, and `view.username` says
+# `Username` where the username isn't the email address.
+view.username=Email
+view.fill-form=Please fill out the form to create your account.
+view.description=Please fill out the form to create your account.
+view.terms=I agree to the terms.
+
+# The renderer puts the server's own two lines back where the username isn't the email address.
+error.validation.accountId.required=Enter your email address.
+error.validation.accountId.duplicate=This email address already has an account. Sign in instead.
+
+# A new account that needs no confirmation.
+view.success.no-activation=You can now sign in.
+
+# Where mail is caught instead of delivered, the page says so and links the mail catcher
+# (forgot-password.messages).
+##@IF_MAIL_CAUGHT@
+view.success.spam-folder=This is a test system, so its mail isn't delivered. <a href="$bt{{ config::origin.communication-smtp }}" target="_blank">Open the mail catcher</a> to read it.
+##@END_MAIL_CAUGHT@
+
+# What a username may look like, where a system contributes `usernames-are-local-parts = true`.
+validation.error.username.lowercase=Usernames are lowercase: use a-z, not A-Z.
+validation.error.username.local-part=A username can't contain @, + or spaces, can't start or end with a dot or have two in a row, and can be at most 64 characters.
+validation.error.username.upn=A username can use letters, digits, dots, hyphens and underscores, can't start or end with a dot, and can be at most 64 characters.
