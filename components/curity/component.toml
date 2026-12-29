@@ -54,9 +54,9 @@ base-path = "/userinfo"
 
 [interfaces.userinfo.profiles.userinfo]
 
-# The account management API, for a page where admins give and take away roles. The server admits a
-# caller whose account has the role `admin` and whose token carries the scope of the same name
-# (`group-authz` in config.xml).
+# The account management API, for a page where admins give and take away roles. The server has it only
+# when a client may ask for the scope `user_management_admin`. It admits a caller whose account has the
+# role `admin` and whose token carries the scope of the same name (`group-authz` in config.xml).
 [interfaces.user-management]
 kind      = "other"
 base-path = "/um"

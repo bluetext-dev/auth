@@ -55,17 +55,25 @@ in an environment that catches its mail, or don't let the internet reach it.
 
 The Curity Identity Server is a product of Curity AB and isn't a part of this repository. A deploy
 fetches its image from Curity's own registry, and it doesn't start without a licence file from
-Curity. You get one from [Curity's developer portal](https://developer.curity.io), or from Curity if
-you are a customer. Save it as `license.json`, keep it out of Git, and store it once per deploy
-config:
+Curity. [Curity's free trial](https://developer.curity.io/free-trial/) gives you one for 14 days that
+covers every feature. Customers get theirs from Curity. Save it as `license.json`, keep it out of Git,
+and store it once per deploy config:
 
 ```sh
 jq '{License}' license.json | b secret set <deploy config> <system>/auth-curity/main/license/default
 ```
 
-A Curity licence names the features it covers. This module's configuration always contains
-authenticator apps, opt-in multi-factor authentication and a SAML identity provider. We haven't
-tested it with the licence of Curity's free Community Edition, which may not cover all of them.
+A Curity licence names the features it covers. Three parts of this module's configuration are there
+only when a system asks for them, so the licence has to cover them only then:
+
+| Part | A system asks for it with |
+|---|---|
+| Authenticator apps and multi-factor authentication | `sign-in = "password-and-authenticator-app"` on a client, on a SAML service or as the `sign-in-floor` |
+| The SAML identity provider | a `saml-service-provider` |
+| The account management API (GraphQL), where admins change accounts | a client with the scope `user_management_admin` |
+
+[Curity's list of plans](https://curity.io/product/plans/) doesn't count any of the three among what
+the free Community Edition includes. We haven't tested the module with a Community licence.
 
 ### What a system can say
 

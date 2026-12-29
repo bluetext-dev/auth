@@ -84,15 +84,17 @@
                `authentication-redirect`, and one of them may be where a sign-out ends. -->
           <redirect-url-whitelist>
           </redirect-url-whitelist>
-          <!-- **The second factor, for the clients that ask for it.** `html-mfa` is the password form
-               followed by the action `require-mfa`. A client gets it with
-               `sign-in = "password-and-authenticator-app"`, and every other client gets
-               `default-authenticator`, which is the password form alone.
-
-               The action is `opt-in-mfa` with opting out turned off. Somebody without an
-               authenticator app sets one up while signing in, and the password alone is never enough
-               to add another one. -->
           <authentication-actions>
+            <!-- **The second factor, for the clients that ask for it.** `html-mfa` is the password
+                 form followed by this action. A client gets it with
+                 `sign-in = "password-and-authenticator-app"`, and every other client gets
+                 `default-authenticator`, which is the password form alone. Where nobody asks for it,
+                 the renderer takes out this action, `html-mfa`, `totp1` and the throttler
+                 `recovery-code`.
+
+                 The action is `opt-in-mfa` with opting out turned off. Somebody without an
+                 authenticator app sets one up while signing in, and the password alone is never
+                 enough to add another one. -->
             <authentication-action>
               <id>require-mfa</id>
               <opt-in-mfa xmlns="https://curity.se/ns/ext-conf/opt-in-mfa">
@@ -587,6 +589,9 @@
         </default-token-issuer>
       </token-issuers>
     </profile>
+    <!-- **The account management API**, for a page where admins manage accounts. It accepts only
+         tokens with the scope `user_management_admin`, so the renderer takes it out, together with
+         `group-authz` below, where no client may ask for that scope. -->
     <profile>
       <id>user-management</id>
       <type xmlns:um="https://curity.se/ns/conf/profile/user-management">um:user-management-service</type>
@@ -612,8 +617,8 @@
       </endpoints>
     </profile>
     <!-- **The SAML identity provider**, for signing in to Microsoft Entra ID with an account from
-         here. A system contributes each party as a `saml-service-provider`, and without one nobody
-         can use this.
+         here. A system contributes each party as a `saml-service-provider`, and without one the
+         renderer takes this profile out.
 
          Entra matches a person on the immutable id in the assertion's subject, and on the user
          principal name in the attribute `IDPEmail`. Both come from the account. -->

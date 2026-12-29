@@ -13,6 +13,7 @@ holds a credential for it.
     }
 
 The address is `/um/graphql/admin` (endpoint `um-graphql`, exported as `curity/user-management`).
+The server has it only when one of the system's clients may ask for the scope `user_management_admin`.
 The token needs the scopes `user_management_admin` and `admin`, and its owner the role `admin`.
 No password is set or shown: the person chose theirs when they signed up. They can sign in as soon
 as the account is active.

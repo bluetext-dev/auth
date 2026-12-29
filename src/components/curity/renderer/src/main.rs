@@ -1096,6 +1096,7 @@ fn render(base: &str, contributions: &BTreeMap<String, Contribution>) -> Result<
     };
     let rendered = account_claims(&rendered, contributions)?;
     let rendered = sign_access_mapper(&rendered, contributions)?;
+    let rendered = only_what_is_asked_for(&rendered, contributions, floor);
     match contributions.iter().find_map(|(f, c)| {
         c.registration
             .first()
@@ -1104,6 +1105,84 @@ fn render(base: &str, contributions: &BTreeMap<String, Contribution>) -> Result<
         Some((from, false)) => without_registration(&rendered, from),
         _ => Ok(rendered),
     }
+}
+
+/// The scope that Curity's account management API demands of every token.
+const ACCOUNT_API_SCOPE: &str = "user_management_admin";
+
+/// **Three parts of the base stay only where the system asks for them.** A Curity licence names the
+/// features it covers, and Curity doesn't list any of these three for its free Community Edition. A
+/// system that doesn't need them gets by with a smaller licence, and has less that can be attacked.
+///
+/// - The authenticator app (`html-mfa`, `require-mfa`, `totp1` and the throttler for recovery codes)
+///   stays where a client, a SAML service or the server's `sign-in-floor` says
+///   `password-and-authenticator-app`;
+/// - the SAML identity provider stays where there is a `saml-service-provider`;
+/// - the account management API stays where a client may ask for the scope `user_management_admin`.
+///   Without such a client nobody can get a token that the API accepts.
+///
+/// This runs after every step that copies one of these parts or adds to it.
+fn only_what_is_asked_for(
+    rendered: &str,
+    contributions: &BTreeMap<String, Contribution>,
+    floor: Option<SignIn>,
+) -> String {
+    let app = SignIn::PasswordAndAuthenticatorApp;
+    let clients: Vec<&OauthClient> = contributions
+        .values()
+        .flat_map(|c| &c.oauth_client)
+        .collect();
+    let services: Vec<&SamlServiceProvider> = contributions
+        .values()
+        .flat_map(|c| &c.saml_service_provider)
+        .collect();
+    let mut lines: Vec<String> = rendered.split('\n').map(str::to_string).collect();
+
+    if floor != Some(app)
+        && !clients
+            .iter()
+            .any(|c| c.sign_in == Some(ClientSignIn::Local(app)))
+        && !services.iter().any(|s| s.sign_in == Some(app))
+    {
+        take_out(&mut lines, "authentication-action", "require-mfa");
+        take_out(&mut lines, "authenticator", "html-mfa");
+        take_out(&mut lines, "authenticator", "totp1");
+        take_out(&mut lines, "throttler", "recovery-code");
+    }
+    if services.is_empty() {
+        take_out(&mut lines, "profile", "saml-idp");
+        lines.retain(|l| l.trim() != "<endpoints>saml-sso</endpoints>");
+    }
+    if !clients
+        .iter()
+        .any(|c| c.scopes.iter().any(|s| s == ACCOUNT_API_SCOPE))
+    {
+        take_out(&mut lines, "profile", "user-management");
+        take_out(&mut lines, "authorization-manager", "group-authz");
+        lines.retain(|l| l.trim() != "<endpoints>um-graphql</endpoints>");
+    }
+    lines.join("\n")
+}
+
+/// The `<tag>` block with this id, taken out together with the comment in front of it. No
+/// contribution can have the same id, since `check` refuses the ones the base uses.
+fn take_out(lines: &mut Vec<String>, tag: &str, id: &str) {
+    let id = format!("<id>{id}</id>");
+    let Some((mut start, end)) = lines
+        .iter()
+        .position(|l| l.trim() == id)
+        .and_then(|at| block_around(lines, at, tag))
+    else {
+        return;
+    };
+    if start > 0
+        && lines[start - 1].trim_end().ends_with("-->")
+        && let Some(comment) = (0..start).rev().find(|&i| lines[i].contains("<!--"))
+        && lines[comment].trim_start().starts_with("<!--")
+    {
+        start = comment;
+    }
+    lines.drain(start..=end);
 }
 
 /// Each account claim declared beside the base's claims, read from its attribute, and mapped
@@ -4254,9 +4333,27 @@ token-handler = [{ id = "th-web", spa-base-url = "http://p", internal-client = "
 encryption-key = [{ id = "k", curve = "P-256", site = "web" }]
 "#;
 
+    /// A contributor whose people sign in with an authenticator app.
+    const ASKS_FOR_THE_APP: &str = r#"
+[staff-pages]
+oauth-client = [{ id = "staff", authentication = "secret", redirect-uris = ["http://s/"], capabilities = ["code"], sign-in = "password-and-authenticator-app" }]
+"#;
+
+    /// A contributor that asks for every part that `only_what_is_asked_for` would take out.
+    const ASKS_FOR_ALL: &str = r#"
+[staff-pages]
+oauth-client = [{ id = "staff", authentication = "secret", redirect-uris = ["http://s/"], capabilities = ["code"], sign-in = "password-and-authenticator-app", scopes = ["openid", "admin", "user_management_admin"] }]
+saml-service-provider = [{ id = "https://sp.example", name = "Example", assertion-consumer-service = "https://sp.example/acs", sign-in = "password-and-authenticator-app" }]
+"#;
+
+    /// These contributions, beside a contributor that asks for every part.
+    fn parse_asking(t: &str) -> BTreeMap<String, Contribution> {
+        parse(&format!("{t}{ASKS_FOR_ALL}"))
+    }
+
     #[test]
     fn each_construct_lands_in_its_parent_and_the_base_is_kept() {
-        let out = render(BASE, &parse(GATEWAY)).expect("renders");
+        let out = render(BASE, &parse(&format!("{GATEWAY}{ASKS_FOR_THE_APP}"))).expect("renders");
         let apps = out.find("<id>th-web</id>").unwrap();
         assert!(apps < out.find("</applications>").unwrap());
         assert!(out.find("<id>web</id>").unwrap() > out.find("<config-backed>").unwrap());
@@ -4444,7 +4541,7 @@ oauth-client = [{ id = "web", authentication = "secret", redirect-uris = ["http:
     /// transformed from the SCIM list, and both procedures in one `<procedures>`.
     #[test]
     fn an_account_id_subject_rewires_login_and_claims() {
-        let out = render(&shipped_base(), &parse(ACCOUNT_ID)).expect("renders");
+        let out = render(&shipped_base(), &parse_asking(ACCOUNT_ID)).expect("renders");
         assert_eq!(
             out.matches("<id>subject-lookup</id>").count(),
             1,
@@ -4536,7 +4633,7 @@ oauth-client = [{ id = "web", authentication = "secret", redirect-uris = ["http:
     /// default-authenticator, which has none of its own.
     #[test]
     fn every_password_form_signs_in_as_the_stored_username() {
-        let out = render(&shipped_base(), &parse("")).expect("renders");
+        let out = render(&shipped_base(), &parse_asking("")).expect("renders");
         assert_eq!(
             out.matches("<id>username-lookup</id>").count(),
             1,
@@ -4598,7 +4695,7 @@ oauth-client = [{ id = "web", authentication = "secret", redirect-uris = ["http:
     /// With an account-id subject the stored username and post-reset confirmation come first, the id swap last.
     #[test]
     fn the_stored_username_precedes_an_account_id_swap() {
-        let out = render(&shipped_base(), &parse(ACCOUNT_ID)).expect("renders");
+        let out = render(&shipped_base(), &parse_asking(ACCOUNT_ID)).expect("renders");
         let mfa = out.find("<id>html-mfa</id>").unwrap();
         let chain = &out[mfa..mfa + out[mfa..].find("</authenticator>").unwrap()];
         let order: Vec<usize> = [
@@ -4919,7 +5016,7 @@ oauth-client = [{ id = "web", authentication = "secret", redirect-uris = ["http:
             let end = list + out[list..].find("</rule-list>").unwrap();
             out[list..end].to_string()
         };
-        let default = render(&base, &parse("")).unwrap();
+        let default = render(&base, &parse_asking("")).unwrap();
         let rules = admin(&default);
         assert!(
             rules.contains("<default-allow-read>false</default-allow-read>"),
@@ -4960,13 +5057,13 @@ oauth-client = [{ id = "web", authentication = "secret", redirect-uris = ["http:
         }
         let off = render(
             &base,
-            &parse("[x]\naccount-deletion = [{ allowed = false }]\n"),
+            &parse_asking("[x]\naccount-deletion = [{ allowed = false }]\n"),
         )
         .unwrap();
         assert_eq!(default, off);
         let on = render(
             &base,
-            &parse("[x]\naccount-deletion = [{ allowed = true }]\n"),
+            &parse_asking("[x]\naccount-deletion = [{ allowed = true }]\n"),
         )
         .unwrap();
         assert_eq!(
@@ -4978,7 +5075,7 @@ oauth-client = [{ id = "web", authentication = "secret", redirect-uris = ["http:
             admin(&on)
         );
         assert!(admin(&on).contains("<name>delete-account</name>\n              <access-operation>delete</access-operation>\n              <attribute>account</attribute>\n              <decision>allow</decision>"), "{}", admin(&on));
-        let e = render(&base, &parse("[a]\naccount-deletion = [{ allowed = true }]\n[b]\naccount-deletion = [{ allowed = false }]\n")).unwrap_err();
+        let e = render(&base, &parse_asking("[a]\naccount-deletion = [{ allowed = true }]\n[b]\naccount-deletion = [{ allowed = false }]\n")).unwrap_err();
         assert!(e.contains("whether accounts may be deleted"), "{e}");
     }
 
@@ -5295,7 +5392,7 @@ oauth-client = [{ id = "signing", authentication = "none", redirect-uris = ["htt
     #[test]
     fn the_upn_rule_is_its_own_procedure_and_excludes_the_local_part_rule() {
         let t = "[acme]\nregistration = [{ username-is-email = false, usernames-are-upn-local-parts = true }]\n";
-        let out = render(&shipped_base(), &parse(t)).expect("renders");
+        let out = render(&shipped_base(), &parse_asking(t)).expect("renders");
         assert!(out.contains("<id>username-is-a-upn-local-part</id>"));
         assert_eq!(
             out.matches(
@@ -5872,7 +5969,13 @@ registration = [{ username-is-email = false }]
     /// one that is an address is left to the vendor.
     #[test]
     fn plain_usernames_are_held_to_the_local_part_rule() {
-        let out = render(&registration_base(), &parse(LOCAL_PARTS)).expect("renders");
+        // The floor keeps `totp1` in, which the rule must leave alone.
+        let floor = "sign-in-floor = [{ sign-in = \"password-and-authenticator-app\" }]\n";
+        let out = render(
+            &registration_base(),
+            &parse(&format!("{LOCAL_PARTS}{floor}")),
+        )
+        .expect("renders");
         assert_eq!(
             out.matches("<validation-procedure>username-is-a-local-part</validation-procedure>")
                 .count(),
@@ -5924,7 +6027,7 @@ registration = [{ username-is-email = false, usernames-are-local-parts = true }]
             env!("CARGO_MANIFEST_DIR")
         ))
         .expect("the base ships with the module");
-        let out = render(&base, &parse(LOCAL_PARTS)).expect("renders");
+        let out = render(&base, &parse_asking(LOCAL_PARTS)).expect("renders");
         assert_eq!(
             out.matches("<request-subpath>index</request-subpath>")
                 .count(),
@@ -6352,9 +6455,148 @@ saml-service-provider = [{ id = "urn:federation:MicrosoftOnline", name = "Micros
         assert!(e.contains("`</scopes>` 0 time(s)"), "{e}");
     }
 
+    /// Nobody asks for an authenticator app here, so its login goes. Every other line stays.
     #[test]
-    fn nothing_contributed_is_the_base_unchanged() {
-        assert_eq!(render(BASE, &BTreeMap::new()).unwrap(), BASE);
+    fn nothing_contributed_leaves_the_rest_of_the_base_unchanged() {
+        let login = "    <authenticator>\n      <id>html-mfa</id>\n    </authenticator>\n";
+        assert_eq!(BASE.matches(login).count(), 1);
+        assert_eq!(
+            render(BASE, &BTreeMap::new()).unwrap(),
+            BASE.replace(login, "")
+        );
+    }
+
+    /// What each part leaves in the file, as Curity's own elements and the ids of the base.
+    const APP: [&str; 5] = [
+        "<opt-in-mfa ",
+        "<totp ",
+        "html-mfa",
+        "require-mfa",
+        "<id>recovery-code</id>",
+    ];
+    const SAML: [&str; 2] = ["profile/saml-idp", "saml-sso"];
+    const ACCOUNT_API: [&str; 3] = [
+        "profile/user-management",
+        "um-graphql",
+        "<id>group-authz</id>",
+    ];
+
+    /// The shipped base with these contributions, without its comments, and with its elements
+    /// opened and closed in order.
+    fn shipped(t: &str) -> String {
+        let out = uncommented(&render(&shipped_base(), &parse(t)).expect("renders")).join("\n");
+        let mut open: Vec<&str> = Vec::new();
+        for tag in out.split('<').skip(1).map(|t| t.split('>').next().unwrap()) {
+            match tag.strip_prefix('/') {
+                Some(name) => assert_eq!(open.pop(), Some(name), "closed out of order"),
+                None if tag.ends_with('/') || tag.starts_with('?') => {}
+                None => open.push(tag.split_whitespace().next().unwrap()),
+            }
+        }
+        assert!(open.is_empty(), "left open: {open:?}");
+        out
+    }
+
+    fn holds(out: &str, part: &[&str]) -> bool {
+        let found = part.iter().filter(|p| out.contains(**p)).count();
+        assert!(
+            found == 0 || found == part.len(),
+            "half of {part:?} is there"
+        );
+        found > 0
+    }
+
+    /// **A part of the base is there only where a system asks for it**, each one for itself.
+    #[test]
+    fn the_configuration_holds_only_what_is_asked_for() {
+        let client = |more: &str| {
+            format!(
+                "[pages]\noauth-client = [{{ id = \"web\", authentication = \"secret\", redirect-uris = [\"http://p/\"], capabilities = [\"code\"]{more} }}]\n"
+            )
+        };
+        let app = ", sign-in = \"password-and-authenticator-app\"";
+        let service = |more: &str| {
+            format!(
+                "saml-service-provider = [{{ id = \"https://sp.example\", name = \"Example\", assertion-consumer-service = \"https://sp.example/acs\"{more} }}]\n"
+            )
+        };
+        let mail = "email = [{ sender = \"no-reply@example.com\", verify-registration = true }]\n";
+        for (asked, contributions, parts) in [
+            ("nothing", String::new(), [false, false, false]),
+            (
+                "a page and mail",
+                client(", scopes = [\"openid\", \"profile\"]") + mail,
+                [false, false, false],
+            ),
+            (
+                "an account id as the subject",
+                client("") + "subject = [{ value = \"account-id\" }]\n",
+                [false, false, false],
+            ),
+            (
+                "deletion without the api",
+                client("") + "account-deletion = [{ allowed = true }]\n",
+                [false, false, false],
+            ),
+            ("a client with the app", client(app), [true, false, false]),
+            (
+                "a floor",
+                client("") + "sign-in-floor = [{ sign-in = \"password-and-authenticator-app\" }]\n",
+                [true, false, false],
+            ),
+            (
+                "a saml service",
+                client("") + &service(""),
+                [false, true, false],
+            ),
+            (
+                "a saml service with the app",
+                client("") + &service(app),
+                [true, true, false],
+            ),
+            (
+                "the account api",
+                client(", scopes = [\"openid\", \"admin\", \"user_management_admin\"]"),
+                [false, false, true],
+            ),
+            ("everything", ASKS_FOR_ALL.to_string(), [true, true, true]),
+        ] {
+            let out = shipped(&contributions);
+            assert_eq!(
+                [
+                    holds(&out, &APP),
+                    holds(&out, &SAML),
+                    holds(&out, &ACCOUNT_API)
+                ],
+                parts,
+                "{asked}"
+            );
+            // The rest of the server is there whatever was asked for.
+            for kept in [
+                "<id>default-authenticator</id>",
+                "<id>token-service</id>",
+                "<id>default-account-manager</id>",
+                "<endpoints>token-service-token</endpoints>",
+            ] {
+                assert!(out.contains(kept), "{asked}: {kept}");
+            }
+        }
+    }
+
+    /// Everything asked for is the base with its parts as they were written.
+    #[test]
+    fn a_part_that_is_asked_for_is_left_as_it_is() {
+        let base = shipped_base();
+        let out = render(&base, &parse_asking("")).expect("renders");
+        for (id, tag) in [
+            ("<id>require-mfa</id>", "authentication-action"),
+            ("<id>totp1</id>", "authenticator"),
+            ("<id>recovery-code</id>", "throttler"),
+            ("<id>user-management</id>", "profile"),
+            ("<id>group-authz</id>", "authorization-manager"),
+        ] {
+            assert_eq!(block_of(&out, id, tag), block_of(&base, id, tag), "{id}");
+        }
     }
 
     #[test]
@@ -6773,8 +7015,8 @@ saml-service-provider = [
     /// profile is unchanged.
     #[test]
     fn door_asserts_qualified_nameid() {
-        let base_only = render(REAL_BASE, &parse("")).expect("base renders");
-        let out = render(REAL_BASE, &parse(GOOGLE_DOOR)).expect("google door renders");
+        let base_only = render(REAL_BASE, &parse_asking("")).expect("base renders");
+        let out = render(REAL_BASE, &parse_asking(GOOGLE_DOOR)).expect("google door renders");
 
         for want in [
             "<id>saml-idp-member-acme-example</id>",
@@ -7668,7 +7910,7 @@ console.log("OK:deactivated-reset-stays-out");
             "variants/main.toml must run idsvr:11.6"
         );
 
-        let base_rendered = render(REAL_BASE, &parse("")).expect("base config renders");
+        let base_rendered = render(REAL_BASE, &parse_asking("")).expect("base config renders");
         let plain_contribs = format!(
             "{ACCOUNT_ID}\
              sign-in-floor = [{{ sign-in = \"password-and-authenticator-app\" }}]\n\
