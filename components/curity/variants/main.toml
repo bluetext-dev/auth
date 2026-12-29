@@ -1,5 +1,5 @@
 # The vendor's own image, with configuration placed into it. The image is public, but the server needs
-# a licence file from Curity to run (README.md says where to get one).
+# a licence file from Curity to run. curity-development-license.json is one for development.
 kind  = "prebuilt"
 # The database copies its schema out of the same image. components/postgres/k8s/statefulset.yaml
 # names the same tag, so change both together.

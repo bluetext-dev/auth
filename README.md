@@ -55,16 +55,30 @@ in an environment that catches its mail, or don't let the internet reach it.
 
 The Curity Identity Server is a product of Curity AB and isn't a part of this repository. A deploy
 fetches its image from Curity's own registry, and it doesn't start without a licence file from
-Curity. [Curity's free trial](https://developer.curity.io/free-trial/) gives you one for 14 days that
-covers every feature. Customers get theirs from Curity. Save it as `license.json`, keep it out of Git,
-and store it once per deploy config:
+Curity.
+
+For development, testing and learning, use
+[`curity-development-license.json`](curity-development-license.json), which we publish with Curity's
+permission. It covers this module as it comes, but not authenticator apps or the SAML identity
+provider, and it expires on 21 February 2027. In your system's folder, store it once:
+
+```sh
+b module sync
+b secret set local <system>/auth-curity/main/license/default < modules/repos/auth/curity-development-license.json
+```
+
+When it has expired, see if a newer version of this module has a newer one, or get
+[Curity's free trial](https://developer.curity.io/free-trial/), which lasts 14 days.
+
+It isn't for production. There, and for the two parts it doesn't cover, you need a licence of your
+own from Curity. Keep that file out of Git, and store only its `License` field:
 
 ```sh
 jq '{License}' license.json | b secret set <deploy config> <system>/auth-curity/main/license/default
 ```
 
 A Curity licence names the features it covers. Three parts of this module's configuration are there
-only when a system asks for them, so the licence has to cover them only then:
+only when a system asks for them, so your own licence has to cover them only then:
 
 | Part | A system asks for it with |
 |---|---|
@@ -187,4 +201,4 @@ evaluation are free for everyone. Production use is free below EUR 1,000,000 in 
 non-profits and in education, but never for government bodies. [LICENSE](LICENSE) has the exact
 terms, and [CONTRIBUTING.md](CONTRIBUTING.md) says what a contribution grants.
 
-A few files were made by others and keep their own licences. [NOTICE](NOTICE) lists them.
+A few files come from others and keep their own terms. [NOTICE](NOTICE) lists them.

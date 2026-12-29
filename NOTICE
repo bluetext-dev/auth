@@ -2,6 +2,16 @@ This module contains files that others made. They keep their own licences, and t
 License in LICENSE doesn't cover them.
 
 
+Curity Identity Server, licence file
+
+  https://curity.io
+  Issued by Curity AB, and published here with their permission
+
+  curity-development-license.json lets the Curity Identity Server start. It is for development,
+  testing and learning, and not for production. The server itself isn't in this repository, and
+  Curity's own terms cover it.
+
+
 Curity UI Kit
 
   https://github.com/curityio/ui-kit, tag ui-kit-11.6.5
